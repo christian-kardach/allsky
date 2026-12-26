@@ -11,6 +11,7 @@ import io
 import json
 import math
 import os
+import signal
 import socketserver
 import subprocess
 import threading
@@ -30,7 +31,7 @@ MAX_SESSION = 30 * 60		# so a forgotten browser tab can't stop captures all nigh
 PREVIEW_WIDTH = 1014
 MIN_BOX, MAX_BOX = 32, 400
 MIN_EXPOSURE_MS, MAX_EXPOSURE_MS = 0.1, 10000.0
-MIN_GAIN, MAX_GAIN = 1.0, 22.0
+ZWO_LIBRARY = f"{ALLSKY_HOME}/bin/libASICamera2.so"
 
 
 def _grow(mask, seed, max_area):
@@ -128,7 +129,7 @@ def _encode(pixels, image_format, **options):
 	return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
-class Camera:
+class RPiCamera:
 	def __init__(self, settings):
 		from libcamera import Transform
 		from picamera2 import MappedArray, Picamera2
@@ -151,7 +152,11 @@ class Camera:
 			controls={"NoiseReductionMode": 0, "Sharpness": 0.0},
 		)
 		self.picam.configure(config)
+		self.gain_min, self.gain_max = self.picam.camera_controls["AnalogueGain"][:2]
 		self.picam.start()
+
+	def close(self):
+		self.picam.close()
 
 	def set_exposure(self, auto, exposure_ms, gain):
 		if auto:
@@ -178,8 +183,10 @@ class Camera:
 
 
 class Focus:
-	def __init__(self, camera):
+	def __init__(self, camera, default_gain=None):
 		self.camera = camera
+		# The WebUI's gain slider starts here; each camera has its own gain scale.
+		self.default_gain = _number(default_gain, camera.gain_min, camera.gain_max, camera.gain_min)
 		self.lock = threading.Lock()
 		self.center = (camera.width / 2, camera.height / 2)
 		self.size = 100
@@ -205,7 +212,7 @@ class Focus:
 				exposure = (
 					False,
 					_number(params.get("exposure_ms"), MIN_EXPOSURE_MS, MAX_EXPOSURE_MS, 100),
-					_number(params.get("gain"), MIN_GAIN, MAX_GAIN, 1))
+					_number(params.get("gain"), camera.gain_min, camera.gain_max, self.default_gain))
 			if exposure != self.exposure:
 				camera.set_exposure(*exposure)
 				self.exposure = exposure
@@ -223,6 +230,9 @@ class Focus:
 					"width": self.size / camera.width, "height": self.size / camera.height},
 				"exposure_ms": round(metadata.get("ExposureTime", 0) / 1000, 3),
 				"gain": round(metadata.get("AnalogueGain", 0), 2),
+				"gain_min": camera.gain_min,
+				"gain_max": camera.gain_max,
+				"gain_default": self.default_gain,
 				"remaining": int(MAX_SESSION - (time.monotonic() - self.started)),
 				"preview": _encode(preview, "JPEG", quality=75),
 				"crop": _encode(roi, "PNG", compress_level=1),
@@ -233,6 +243,11 @@ class Focus:
 	def expired(self):
 		now = time.monotonic()
 		return now - self.last_request > IDLE_TIMEOUT or now - self.started > MAX_SESSION
+
+	def close(self):
+		"""Release the camera, waiting for a capture in progress to finish."""
+		if self.lock.acquire(timeout=15):
+			self.camera.close()
 
 
 class Handler(socketserver.StreamRequestHandler):
@@ -259,18 +274,27 @@ def allsky_started():
 	return state.stdout.strip() in ("active", "activating", "reloading")
 
 
+def open_camera(settings):
+	if settings.get("cameratype") == "RPi":
+		return RPiCamera(settings)
+	if settings.get("cameratype") == "ZWO":
+		from zwo import ZwoCamera
+		return ZwoCamera(settings, ZWO_LIBRARY, PREVIEW_WIDTH)
+	raise SystemExit("ERROR: Unknown camera type.")
+
+
 def main():
 	with open(f"{ALLSKY_HOME}/config/settings.json", encoding="utf-8") as settings_file:
 		settings = json.load(settings_file)
-	if settings.get("cameratype") != "RPi":
-		raise SystemExit("ERROR: Focus mode only supports RPi cameras.")
 
 	# Keep the dew heater and other periodic modules running while Allsky is paused.
 	# systemd stops this along with us.
 	if os.path.exists(PERIODIC_FLAG):
 		subprocess.Popen([f"{ALLSKY_HOME}/scripts/periodic.sh"])
 
-	focus = Focus(Camera(settings))
+	focus = Focus(open_camera(settings), settings.get("nightgain"))
+	stop = threading.Event()
+	signal.signal(signal.SIGTERM, lambda *_: stop.set())
 
 	if os.path.exists(SOCKET_PATH):
 		os.unlink(SOCKET_PATH)
@@ -281,11 +305,12 @@ def main():
 	threading.Thread(target=server.serve_forever, daemon=True).start()
 	print("INFO: Focus mode started.", flush=True)
 
-	while not focus.expired() and not allsky_started():
-		time.sleep(1)
+	while not stop.wait(1) and not focus.expired() and not allsky_started():
+		pass
 
+	focus.close()
 	print("INFO: Focus mode ended.", flush=True)
-	# Don't wait for a capture in progress; exiting releases the camera.
+	# Don't wait for request threads.
 	os._exit(0)
 
 

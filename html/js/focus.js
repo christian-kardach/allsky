@@ -7,6 +7,7 @@ $(function () {
 	let running = false;
 	let session = 0;		// changes whenever a frame loop should end
 	let newBox = null;		// box position chosen by the user, not yet sent
+	let gainSet = false;	// whether the slider has the camera's gain range
 	let history = { hfd: [], sharpness: [] };
 	let best = { hfd: null, sharpness: null };
 
@@ -81,6 +82,15 @@ $(function () {
 	}
 
 	function showFrame(frame) {
+		if (!gainSet) {
+			gainSet = true;
+			// Set the range before the value so the value isn't clipped to the old range.
+			$('#focus-gain')
+				.attr({ min: frame.gain_min, max: frame.gain_max, step: frame.gain_max > 50 ? 1 : 0.5 })
+				.val(frame.gain_default);
+			showControlValues();
+		}
+
 		$('#focus-image').attr('src', `data:image/jpeg;base64,${frame.preview}`).prop('hidden', false);
 		$('#focus-crop').attr('src', `data:image/png;base64,${frame.crop}`).prop('hidden', false);
 		$('#focus-box').prop('hidden', false).css({

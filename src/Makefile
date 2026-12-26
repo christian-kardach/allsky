@@ -63,8 +63,19 @@ endif
 
 CFLAGS += $(DEFS) $(ZWOSDK)
 
-all: check_deps capture_ZWO capture_RPi startrails keogram sunwait uhubctl
+all: check_deps capture_ZWO capture_RPi startrails keogram sunwait uhubctl zwo_lib
 .PHONY : all
+
+# The WebUI's Focus page loads the ZWO SDK from Python, which needs a shared library.
+# Only that page needs it, so a failure doesn't stop the build.
+zwo_lib:
+	@echo `date +%F\ %R:%S` Building ZWO library for focus mode...
+	@mkdir -p $(ALLSKYBIN)
+	@$(CC) -shared -o $(ALLSKYBIN)/libASICamera2.so $(ZWOSDK) \
+		-Wl,--whole-archive -lASICamera2 -Wl,--no-whole-archive $(USB) -lpthread \
+		|| echo "WARNING: Unable to build it; the Focus page won't work with ZWO cameras."
+	@echo `date +%F\ %R:%S` Done.
+.PHONY : zwo_lib
 
 check_deps:
 ifeq (,$(USB))
@@ -157,6 +168,7 @@ uninstall:
 	@rm -f $(ALLSKYBIN)/keogram
 	@rm -f $(ALLSKYBIN)/startrails
 	@rm -f $(ALLSKYBIN)/uhubctl
+	@rm -f $(ALLSKYBIN)/libASICamera2.so
 
 endif # sudo / root check
 .PHONY : deps install uninstall

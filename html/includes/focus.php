@@ -6,16 +6,12 @@ if (basename(__FILE__) === basename($_SERVER['SCRIPT_FILENAME'])) {
 
 function DisplayFocus()
 {
-	global $pageHeaderTitle, $pageIcon, $pageHelp, $settings_array;
+	global $pageHeaderTitle, $pageIcon, $pageHelp;
 
-	$supported = getVariableOrDefault($settings_array, 'cameratype', '') === 'RPi';
-
-	if ($supported) {
-		echo addAsset([
-			'/css/focus.css',
-			'/js/focus.js'
-		]);
-	}
+	echo addAsset([
+		'/css/focus.css',
+		'/js/focus.js'
+	]);
 ?>
 	<div class="panel panel-allsky" id="focus-root">
 		<div class="panel-heading clearfix">
@@ -26,9 +22,6 @@ function DisplayFocus()
 			<?php if (!empty($pageHelp)) { doHelpLink($pageHelp); } ?>
 		</div>
 		<div class="panel-body">
-<?php if (!$supported) { ?>
-			<div class="alert alert-info">Focus mode only supports RPi cameras.</div>
-<?php } else { ?>
 			<p>
 				<button type="button" class="btn btn-primary" id="focus-start" disabled>
 					<i class="fa-solid fa-play"></i> Start focusing
@@ -102,7 +95,6 @@ function DisplayFocus()
 					<button type="button" class="btn btn-default" id="focus-reset">Reset best and graph</button>
 				</div>
 			</div>
-<?php } ?>
 		</div>
 	</div>
 <?php

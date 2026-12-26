@@ -47,11 +47,6 @@ class FOCUSUTIL extends UTILBASE
 
 	public function postStart(): void
 	{
-		global $settings_array;
-
-		if (getVariableOrDefault($settings_array, 'cameratype', '') !== 'RPi') {
-			$this->send400('Focus mode only supports RPi cameras.');
-		}
 		if (!file_exists(self::SERVICE_FILE)) {
 			$this->send500("The focus mode service isn't installed. Re-run the Allsky installation.");
 		}

@@ -27,7 +27,7 @@ Live View is also one of the best places to use while focusing the camera. In no
 
     If you are trying to focus the camera and the Live View page was already open, refresh the page first. That ensures it starts using the faster timing immediately.
 
-!!! info "Focus page (RPi cameras)"
+!!! info "Focus page"
 
     The **Focus** page in the WebUI menu is made for focusing. It pauses Allsky, shows about ten frames per second without saving them, and measures the star in a box you place by clicking the image. Star size (half-flux diameter) is smallest at best focus; during the day use the sharpness value instead, which is highest at best focus. Allsky resumes when you click **Stop and resume Allsky**, 2 minutes after the page is closed, or after 30 minutes.
 
