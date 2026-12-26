@@ -14,7 +14,7 @@ LIBSYSTEMDIR = /lib/systemd/system
 ROOTCHECK=$(shell id -u)
 
 ENVFILE := env.json
-UNINSTALLFILES := /etc/logrotate.d/allsky /etc/rsyslog.d/allsky.conf /etc/systemd/system/allsky.service /etc/systemd/system/allskyperiodic.service /etc/systemd/system/allskyserver.service
+UNINSTALLFILES := /etc/logrotate.d/allsky /etc/rsyslog.d/allsky.conf /etc/systemd/system/allsky.service /etc/systemd/system/allskyperiodic.service /etc/systemd/system/allskyserver.service /etc/systemd/system/allskyfocus.service
 
 %:
 	@echo "`date +%F\ %R:%S` nothing to do for $@"
@@ -80,6 +80,13 @@ install: createDirs
 	@install -m 0644 allskyserver.service /etc/systemd/system/
 	@rm -f allskyserver.service
 	@if [ -e $(LIBSYSTEMDIR)/allskyserver.service ]; then rm -f $(LIBSYSTEMDIR)/allskyserver.service; fi
+
+	@# Not enabled: the WebUI starts it when needed.
+	@sed -e "s|XX_ALLSKY_OWNER_XX|$(SUDO_USER)|" \
+	     -e "s|XX_ALLSKY_SCRIPTS_XX|$(SCRIPTSDIR)|" \
+	  allskyfocus.service.repo > allskyfocus.service
+	@install -m 0644 allskyfocus.service /etc/systemd/system/
+	@rm -f allskyfocus.service
 
 	@systemctl daemon-reload
 	@systemctl enable allsky

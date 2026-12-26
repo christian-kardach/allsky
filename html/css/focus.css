@@ -1,0 +1,65 @@
+.focus-preview {
+	position: relative;
+	overflow: hidden;
+	cursor: crosshair;
+	background: #000;
+	min-height: 200px;
+	margin-bottom: 15px;
+}
+
+/* The "display" rules below would otherwise show hidden elements. */
+#focus-root [hidden] {
+	display: none;
+}
+
+#focus-image {
+	display: block;
+	width: 100%;
+}
+
+#focus-box {
+	position: absolute;
+	box-sizing: content-box;
+	border: 2px solid #3f3;
+	/* Draw the border around the measured pixels, not over them. */
+	margin: -2px 0 0 -2px;
+	min-width: 6px;
+	min-height: 6px;
+	pointer-events: none;
+}
+
+.focus-readings {
+	display: flex;
+	gap: 15px;
+}
+
+.focus-readings > div {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+}
+
+.focus-readings strong {
+	font-size: 36px;
+	font-variant-numeric: tabular-nums;
+}
+
+#focus-crop {
+	display: block;
+	width: 100%;
+	max-width: 360px;
+	image-rendering: pixelated;
+}
+
+#focus-chart {
+	display: block;
+	width: 100%;
+	max-width: 360px;
+	margin: 10px 0;
+	border: 1px solid #888;
+}
+
+#focus-root input[type="range"] {
+	width: 100%;
+	max-width: 360px;
+}

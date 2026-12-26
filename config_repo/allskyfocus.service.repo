@@ -1,0 +1,11 @@
+[Unit]
+Description=AllSky Focus Mode (started on demand by the WebUI)
+
+[Service]
+User=XX_ALLSKY_OWNER_XX
+RuntimeDirectory=allskyfocus
+; Only one program can use the camera, so pause Allsky and remember what was running.
+ExecStartPre=+/bin/sh -c 'if systemctl is-active allskyperiodic | grep -qE "^(active|activating|reloading)"; then touch /run/allskyfocus/periodic; fi; if systemctl is-active allsky | grep -qE "^(active|activating|reloading)"; then touch /run/allskyfocus/restart; systemctl stop allsky allskyperiodic; fi'
+ExecStart=/usr/bin/python3 XX_ALLSKY_SCRIPTS_XX/focus/focusServer.py
+ExecStopPost=+/bin/sh -c 'if [ -e /run/allskyfocus/restart ]; then systemctl start --no-block allsky; fi'
+SyslogIdentifier=allskyfocus

@@ -27,6 +27,10 @@ Live View is also one of the best places to use while focusing the camera. In no
 
     If you are trying to focus the camera and the Live View page was already open, refresh the page first. That ensures it starts using the faster timing immediately.
 
+!!! info "Focus page (RPi cameras)"
+
+    The **Focus** page in the WebUI menu is made for focusing. It pauses Allsky, shows about ten frames per second without saving them, and measures the star in a box you place by clicking the image. Star size (half-flux diameter) is smallest at best focus; during the day use the sharpness value instead, which is highest at best focus. Allsky resumes when you click **Stop and resume Allsky**, 2 minutes after the page is closed, or after 30 minutes.
+
 If Live View does not seem to be updating, the first thing to check is whether Allsky is actually capturing images. The page depends on the current image being refreshed by the capture process, so if Allsky is stopped the displayed image will appear frozen. The same applies when dark frames are being captured. In that case the page will show a message explaining that Allsky is currently capturing dark frames, which helps avoid confusion if the live image is not behaving as you expect.
 
 If the page loads but the image seems stale, a manual browser refresh is usually enough to recover. If the image still does not change, it is worth checking whether the camera is running normally and whether Allsky is producing new frames. In most cases Live View problems are not really Live View problems at all; they are just the first visible sign that the capture process has stopped or is delayed.

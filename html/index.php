@@ -98,6 +98,10 @@ $pageInfo = [
 		"icon" => "fa fa-eye fa-fw",
 		"help" => "docs/allsky_guide/using/live_view.html"
 	],
+	"focus" => [
+		"title" => "Focus",
+		"icon" => "fa fa-crosshairs fa-fw"
+	],
 	"list_days" => [
 		"title" => "Images",
 		"icon" => "fa fa-image fa-fw",
@@ -424,6 +428,10 @@ function insertPage($p)
 	$pageHelp = getPageHelp($p);
 
 	switch ($p) {
+		case "focus":
+			include_once("includes/$p.php");
+			DisplayFocus();
+			break;
 		case "list_days":
 			include_once("includes/days.php");
 			ListDays();
@@ -874,6 +882,7 @@ if ($page == "login") {
 								insertMenuItem('messages', "");
 							}
 							insertMenuItem('live_view', "");
+							insertMenuItem('focus', "");
 							insertMenuItem('list_days', "");
 							?>
 							<li class="sidebar-dropdown has-flyout">
