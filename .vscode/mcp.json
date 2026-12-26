@@ -1,0 +1,9 @@
+{
+	"servers": {
+		"allsky": {
+			"type": "stdio",
+			"command": "${workspaceFolder}/mcp_server/venv/bin/python",
+			"args": ["${workspaceFolder}/mcp_server/server.py"]
+		}
+	}
+}
